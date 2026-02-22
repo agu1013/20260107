@@ -1,0 +1,48 @@
+import requests
+import json
+
+APP_KEY = "PSdws6WhxEIhMQgfh87MDUcb4wnQIPdnC205"
+APP_SECRET = "5wsPWG8XhMOTGqAMWbxShSSV6oYUzfZceNy1fxbyDn5TaZQfHRXpUIKeKo4r84TQT3GOJNoI8cLtTJdcmXonSmQ695PZ9k7Yo2yWx24/rVb02TVNcrgi0bmkzOKT0kIt6O2QdGtHRpRvnnbaZOWkxS5FQW/zFQZE/C6Jxs9OCQ6MtsWO9ew="
+URL_BASE = "https://openapi.koreainvestment.com:9443"
+def get_access_token():
+    """접근 토큰 발급 함수"""
+    headers = {"content-type": "application/json"}
+    body = {
+        "grant_type": "client_credentials",
+        "appkey": APP_KEY,
+        "appsecret": APP_SECRET
+    }
+    path = "oauth2/tokenP"
+    res = requests.post(f"{URL_BASE}/{path}",headers=headers,data=json.dumps(body))
+    # 토큰 추출
+    #access_token = res.json()['access_token']
+    #return access_token
+    print("서버 응답:", res.json()) 
+    
+    if res.status_code == 200:
+        return res.json().get('access_token')
+    else:
+        print("토큰 발급 실패!")
+        return None
+token  =get_access_token()
+def get_current_price(stock_code):
+    path = "/uapi/domestic-stock/v1/quotations/inquire-price"
+    url = f"{URL_BASE}{path}"
+    headers = {"content-type": "application/json","Authorization": f"Bearer {token}", "appkey": APP_KEY,"appsecret": APP_SECRET, "tr_id":"FHKST01010100"}
+    params = {"fid_cond_mrkt_div_code":"J","fid_input_iscd":stock_code}
+    res = requests.get(url, headers=headers,params=params)
+    data = res.json()
+    if data.get("rt_cd")!="0":
+        print("조회실패",data.get("msg_cd"),data.get("msg1"))
+        return None
+    return int (data["output"]["stck_prpr"])
+def get_hashkey(contents):
+    path = "/uapi/hashkey"
+    url = f"{URL_BASE}{path}"
+    headers = {
+        "content-Type": "application/json",
+        "appkey": APP_KEY,
+        "appsecret": APP_SECRET,
+    }
+    res = requests.post(url, headers=headers, data=json.dumps(contents))
+    return res.json()["HASH"]
